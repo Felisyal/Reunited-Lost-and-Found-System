@@ -2410,16 +2410,6 @@ function filterStaffItems() {
     });
 }
 
-function showSuccessModal(message, title = 'Success!') {
-    document.getElementById('successModalTitle').textContent = title;
-    document.getElementById('successModalMessage').textContent = message;
-    document.getElementById('successModalOverlay').style.display = 'flex';
-}
-
-function closeSuccessModal() {
-    document.getElementById('successModalOverlay').style.display = 'none';
-}
-
 function showLogoutConfirm() {
     document.getElementById('logoutModalOverlay').style.display = 'flex';
 }
