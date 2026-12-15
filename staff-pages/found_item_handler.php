@@ -82,6 +82,25 @@ if (!$dateObject || $dateObject->format('Y-m-d') !== $date) {
     exit();
 }
 
+if ($reportType === 'Lost' && empty($_POST['confirm_duplicate'])) {
+    require_once dirname(__DIR__) . '/config/duplicate.php';
+    $dups = findLostDuplicates($conn, [
+        'name'     => $itemName,
+        'category' => $category,
+        'location' => $location,
+    ], $staff_employee_id);
+
+    if ($dups) {
+        echo json_encode([
+            "status"    => "error",
+            "duplicate" => true,
+            "matches"   => $dups,
+            "message"   => "Possible duplicate report."
+        ]);
+        exit();
+    }
+}
+
 $fileName = null;
 
 if (isset($_FILES['foundImage']) && $_FILES['foundImage']['error'] !== UPLOAD_ERR_NO_FILE) {

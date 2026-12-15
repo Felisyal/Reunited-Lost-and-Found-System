@@ -1048,12 +1048,30 @@ function setupFoundForm() {
 
         const formData = new FormData(this);
 
+        if (foundForm.dataset.confirmDup === '1') {
+            formData.set('confirm_duplicate', '1');
+            delete foundForm.dataset.confirmDup;
+        }
+
         fetch('staff-pages/found_item_handler.php', {
             method: 'POST',
             body: formData
         })
         .then(res => res.json())
-        .then(data => {
+        .then(async data => {
+            if (data.duplicate) {
+                const names = data.matches.map(m => m.name).join(', ');
+                const proceed = await themedConfirm(
+                    `Possible duplicate: may kahawig nang report (${names}). Ituloy pa rin?`,
+                    { title: 'Possible Duplicate', confirmText: 'Submit anyway' }
+                );
+                if (proceed) {
+                    foundForm.dataset.confirmDup = '1';
+                    foundForm.requestSubmit();
+                }
+                return;
+            }
+
             if (data.status === 'success') {
                 showSuccessModal(data.message, 'Item added');
                 foundForm.reset();
@@ -1221,6 +1239,7 @@ function setupReportForm() {
 function submitReport(form) {
 
     const formData = new FormData(form);
+    if (confirmDuplicate) formData.set('confirm_duplicate', '1');
 
     const categorySelect = document.getElementById("categorySelect");
     const othersInput = document.getElementById("others");
@@ -1242,13 +1261,22 @@ function submitReport(form) {
         body: formData
     })
     .then(res => res.json())
-    .then(data => {
+    .then(async data => {
+
+        if (data.duplicate) {
+            const names = data.matches.map(m => m.name).join(', ');
+            const proceed = await themedConfirm(
+                `Possible duplicate: A similar report already exists (${names}). Do you want to proceed anyway?`,
+                { title: 'Possible Duplicate', confirmText: 'Submit Anyway' }
+            );
+            if (proceed) submitReport(form, true);
+            return;
+        }
 
         if (data.success) {
 
             showSuccessModal(
                 "Your report is now waiting for admin review.",
-                "Report submitted"
             );
 
             form.reset();

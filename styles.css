@@ -8032,3 +8032,7 @@ input[type="file"] {
     from { transform: scale(0.92) translateY(10px); opacity: 0; }
     to   { transform: scale(1) translateY(0); opacity: 1; }
 }
+.dup-warning {
+    background: #fff4e5; border: 1px solid #f0a020; color: #8a5200;
+    padding: 8px 12px; border-radius: 6px; font-size: 13px; margin: 8px 0;
+}

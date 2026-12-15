@@ -1,5 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/config/db.php';
+require_once dirname(__DIR__) . '/config/duplicate.php';
 session_start();
 
 // Only logged-in admins may see reports (they contain student names and IDs)
@@ -47,6 +48,21 @@ if ($resultFound && $resultFound->num_rows > 0) {
 $allItems = array_merge($lostItems, $foundItems);
 usort($allItems, fn($a, $b) => strtotime($b['created_at']) - strtotime($a['created_at']));
 
+$dupMap = [];   
+$lostOnly = array_values(array_filter($lostItems, fn($x) => strtolower($x['status']) !== 'rejected'));
+foreach ($lostOnly as $i => $a) {
+    foreach ($lostOnly as $j => $b) {
+        if ($j <= $i || $a['user_id'] === $b['user_id']) continue;
+        $res = dupCompare(
+            ['name' => $a['item_name'], 'category' => $a['categoryLostItem'], 'location' => $a['locationLostItem']],
+            ['name' => $b['item_name'], 'category' => $b['categoryLostItem'], 'location' => $b['locationLostItem']]
+        );
+        if ($res['is_dup']) {
+            $dupMap[$a['id']][] = ['id' => $b['id'], 'name' => $b['item_name']];
+            $dupMap[$b['id']][] = ['id' => $a['id'], 'name' => $a['item_name']];
+        }
+    }
+}
 $totalPending  = count(array_filter($allItems, fn($i) => strtolower($i['status']) === 'pending'));
 $totalApproved = count(array_filter($allItems, fn($i) => in_array(strtolower($i['status']), ['approved', 'ready for claim', 'claimed'])));
 $totalRejected = count(array_filter($allItems, fn($i) => strtolower($i['status']) === 'rejected'));
@@ -162,6 +178,14 @@ $totalRejected = count(array_filter($allItems, fn($i) => strtolower($i['status']
                         <img src="staff-images/staff_item.png" alt="No Image" width="120">
                     <?php endif; ?>
                 </div>
+                <?php if ($isLost && !empty($dupMap[$item['id']])): ?>
+                    <div class="dup-warning">
+                        ⚠ Possible duplicate:
+                        <?php foreach ($dupMap[$item['id']] as $d): ?>
+                            #<?= (int)$d['id'] ?> "<?= htmlspecialchars($d['name']) ?>"
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
 
                 <div class="review-describe">
                     <div class="container-catdate">

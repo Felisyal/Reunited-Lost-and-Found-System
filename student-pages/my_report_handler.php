@@ -78,6 +78,25 @@ if (
     exit;
 }
 
+if ($reportType === 'Lost' && empty($_POST['confirm_duplicate'])) {
+    require_once dirname(__DIR__) . '/config/duplicate.php';
+    $dups = findLostDuplicates($conn, [
+        'name'     => $itemName,
+        'category' => $category,
+        'location' => $location,
+    ], $user_id);
+
+    if ($dups) {
+        echo json_encode([
+            'success'   => false,
+            'duplicate' => true,
+            'matches'   => $dups,
+            'error'     => 'Possible duplicate report'
+        ]);
+        exit;
+    }
+}
+
 if (!empty($_FILES['itemImage']['name'])) {
 
     if ($_FILES['itemImage']['error'] !== UPLOAD_ERR_OK) {
